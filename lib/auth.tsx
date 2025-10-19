@@ -25,6 +25,8 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/api"
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -41,6 +43,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
+      // Try backend first
+      const resp = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      if (resp.ok) {
+        const data = await resp.json()
+        const { token, user } = data
+        localStorage.setItem("token", token)
+        setUser(user)
+        localStorage.setItem("user", JSON.stringify(user))
+        return true
+      }
+
+      // Fallback to static JSON if backend is unavailable
       const [customersRes, sellersRes, shippersRes, warehouseRes, adminRes] = await Promise.all([
         fetch("/customers.json"),
         fetch("/sellers.json"),
@@ -81,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null)
     localStorage.removeItem("user")
+    localStorage.removeItem("token")
     router.push("/auth/login")
   }
 

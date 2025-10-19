@@ -1,0 +1,32 @@
+import express from 'express'
+import cors from 'cors'
+import morgan from 'morgan'
+import { config } from './config'
+import { authOptional } from './middleware/auth'
+import { authRouter } from './routes/auth'
+import { usersRouter } from './routes/users'
+import { ordersRouter } from './routes/orders'
+import { warehouseRouter } from './routes/warehouse'
+import { shipperRouter } from './routes/shipper'
+import { adminRouter } from './routes/admin'
+
+const app = express()
+app.use(cors({ origin: config.corsOrigin, credentials: true }))
+app.use(express.json({ limit: '2mb' }))
+app.use(morgan('dev'))
+app.use(authOptional)
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }))
+app.use('/api/auth', authRouter)
+app.use('/api/users', usersRouter)
+app.use('/api/orders', ordersRouter)
+app.use('/api/warehouse', warehouseRouter)
+app.use('/api/shipper', shipperRouter)
+app.use('/api/admin', adminRouter)
+
+app.use((_req, res) => res.status(404).json({ message: 'Not found' }))
+
+app.listen(config.port, () => {
+  console.log(`API listening on http://localhost:${config.port}`)
+})
+

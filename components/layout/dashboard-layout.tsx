@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useEffect } from "react"
 import { useAuth, type UserRole } from "@/lib/auth"
 import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -77,9 +78,18 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
 
+  useEffect(() => {
+    if (!user) {
+      router.replace("/auth/login")
+    }
+  }, [user, router])
+
   if (!user) {
-    router.push("/auth/login")
-    return null
+    return (
+      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+        Đang đăng xuất...
+      </div>
+    )
   }
 
   const menuItems = menuByRole[user.role]

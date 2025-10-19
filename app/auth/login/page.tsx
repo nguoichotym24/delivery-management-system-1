@@ -1,40 +1,46 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { useAuth } from "@/lib/auth"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Package } from "lucide-react"
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Package } from "lucide-react";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [error, setError] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
-  const router = useRouter()
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setIsLoading(true)
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
 
-    const success = await login(email, password)
+    const success = await login(email, password);
 
     if (success) {
-      router.push("/dashboard")
+      router.push("/dashboard");
     } else {
-      setError("Email hoặc mật khẩu không đúng")
+      setError("Email hoặc mật khẩu không đúng");
     }
 
-    setIsLoading(false)
-  }
+    setIsLoading(false);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -46,7 +52,9 @@ export default function LoginPage() {
             </div>
           </div>
           <CardTitle className="text-2xl font-bold">Đăng nhập</CardTitle>
-          <CardDescription>Nhập thông tin đăng nhập để truy cập hệ thống</CardDescription>
+          <CardDescription>
+            Nhập thông tin đăng nhập để truy cập hệ thống
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -90,21 +98,27 @@ export default function LoginPage() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Tài khoản demo</span>
+                <span className="bg-card px-2 text-muted-foreground">
+                  Tài khoản demo
+                </span>
               </div>
             </div>
 
             <div className="text-xs text-muted-foreground space-y-1">
-              <p className="font-medium">Khách hàng: customer@example.com</p>
-              <p className="font-medium">Người bán: seller@example.com</p>
-              <p className="font-medium">Kho: warehouse@example.com</p>
-              <p className="font-medium">Shipper: shipper@example.com</p>
+              <p className="font-medium">
+                Khách hàng: alice.customer@example.com
+              </p>
+              <p className="font-medium">Người bán: bob.seller@example.com</p>
+              <p className="font-medium">Kho: wh.manager@example.com</p>
+              <p className="font-medium">
+                Shipper: charlie.shipper@example.com
+              </p>
               <p className="font-medium">Admin: admin@example.com</p>
-              <p className="mt-2">Mật khẩu: password123</p>
+              <p className="mt-2">Mật khẩu: alice@123/bob@123/...</p>
             </div>
           </div>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
