@@ -14,7 +14,22 @@ import { warehouseV2Router } from './routes/v2/warehouse'
 import { shipperV2Router } from './routes/v2/shipper'
 
 const app = express()
-app.use(cors({ origin: config.corsOrigin, credentials: true }))
+// Allow common dev origins to avoid CORS "Failed to fetch" during local testing
+const allowedOrigins = new Set<string>([
+  config.corsOrigin,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+])
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true)
+      if (allowedOrigins.has(origin)) return callback(null, true)
+      return callback(new Error('Not allowed by CORS'))
+    },
+    credentials: true,
+  })
+)
 app.use(express.json({ limit: '2mb' }))
 app.use(morgan('dev'))
 app.use(authOptional)
