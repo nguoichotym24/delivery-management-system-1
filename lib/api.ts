@@ -74,3 +74,59 @@ export async function shipperStats(params = '') {
   return apiGet(`/shipper/stats${params}`)
 }
 
+// ---------------- v2 APIs ----------------
+export async function v2WarehouseReceive(trackingNumber: string, warehouseCode: string) {
+  return apiPost('/v2/warehouse/receive', { trackingNumber, warehouseCode })
+}
+
+export async function v2WarehouseTransfer(orderId: number, toWarehouseCode: string) {
+  return apiPost('/v2/warehouse/transfer', { orderId, toWarehouseCode })
+}
+
+export async function v2AssignShipper(orderId: number, shipperId: number) {
+  return apiPost('/v2/warehouse/assign-shipper', { orderId, shipperId })
+}
+
+export async function v2ShipperAccept(orderId: number) {
+  return apiPost('/v2/shipper/accept', { orderId })
+}
+
+export async function v2ShipperComplete(orderId: number, success: boolean, note?: string) {
+  return apiPost('/v2/shipper/complete', { orderId, success, note })
+}
+
+export async function v2ListOrders(params: { status?: string; warehouseCode?: string; position?: 'origin'|'destination'|'current' } = {}) {
+  const q = new URLSearchParams()
+  if (params.status) q.set('status', params.status)
+  if (params.warehouseCode) q.set('warehouseCode', params.warehouseCode)
+  if (params.position) q.set('position', params.position)
+  const qs = q.toString()
+  return apiGet(`/v2/orders${qs ? `?${qs}` : ''}`)
+}
+
+export async function v2WarehouseOrders(warehouseCode: string, opts: { status?: string; position?: 'origin'|'destination'|'current' } = {}) {
+  const q = new URLSearchParams()
+  if (opts.status) q.set('status', opts.status)
+  if (opts.position) q.set('position', opts.position)
+  const qs = q.toString()
+  return apiGet(`/v2/warehouse/${warehouseCode}/orders${qs ? `?${qs}` : ''}`)
+}
+
+export async function v2ShippersByWarehouse(warehouseCode: string) {
+  return apiGet(`/v2/warehouse/${warehouseCode}/shippers`)
+}
+
+export async function v2OrderDetail(params: { id?: number | string; trackingNumber?: string }) {
+  const q = new URLSearchParams()
+  if (params.id !== undefined) q.set('id', String(params.id))
+  if (params.trackingNumber) q.set('trackingNumber', params.trackingNumber)
+  return apiGet(`/v2/orders/detail?${q.toString()}`)
+}
+
+export async function v2WarehouseOrdersEnriched(warehouseCode: string, opts: { status?: string; position?: 'origin'|'destination'|'current' } = {}) {
+  const q = new URLSearchParams()
+  if (opts.status) q.set('status', opts.status)
+  if (opts.position) q.set('position', opts.position)
+  const qs = q.toString()
+  return apiGet(`/v2/warehouse/${warehouseCode}/orders/enriched${qs ? `?${qs}` : ''}`)
+}

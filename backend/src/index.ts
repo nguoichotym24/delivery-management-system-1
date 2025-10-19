@@ -9,6 +9,9 @@ import { ordersRouter } from './routes/orders'
 import { warehouseRouter } from './routes/warehouse'
 import { shipperRouter } from './routes/shipper'
 import { adminRouter } from './routes/admin'
+import { ordersV2Router } from './routes/v2/orders'
+import { warehouseV2Router } from './routes/v2/warehouse'
+import { shipperV2Router } from './routes/v2/shipper'
 
 const app = express()
 app.use(cors({ origin: config.corsOrigin, credentials: true }))
@@ -23,10 +26,13 @@ app.use('/api/orders', ordersRouter)
 app.use('/api/warehouse', warehouseRouter)
 app.use('/api/shipper', shipperRouter)
 app.use('/api/admin', adminRouter)
+// v2 normalized routes
+app.use('/api/v2/orders', ordersV2Router)
+app.use('/api/v2/warehouse', warehouseV2Router)
+app.use('/api/v2/shipper', shipperV2Router)
 
 app.use((_req, res) => res.status(404).json({ message: 'Not found' }))
 
 app.listen(config.port, () => {
   console.log(`API listening on http://localhost:${config.port}`)
 })
-

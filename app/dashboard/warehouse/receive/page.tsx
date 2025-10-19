@@ -1,8 +1,6 @@
 "use client"
 
-import type React from "react"
-
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
 import { DashboardLayout } from "@/components/layout/dashboard-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -10,108 +8,58 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { Scan, Package } from "lucide-react"
-import { useAuth } from "@/lib/auth"
-import { updateOrderStatusAction } from "@/app/actions/orders"
+import { v2WarehouseReceive, v2WarehouseOrdersEnriched } from "@/lib/api"
 
 interface Order {
   id: string
   trackingNumber: string
-  productName: string
-  customerName: string
   status: string
+  productName?: string
+  customerAddress?: string
 }
 
 export default function ReceiveOrderPage() {
   const { toast } = useToast()
-  const { user } = useAuth()
   const [trackingNumber, setTrackingNumber] = useState("")
+  const [warehouseCode, setWarehouseCode] = useState("WH-HCM")
   const [isProcessing, setIsProcessing] = useState(false)
   const [pendingOrders, setPendingOrders] = useState<Order[]>([])
 
   useEffect(() => {
-    const fetchPendingOrders = async () => {
+    const loadIncoming = async () => {
       try {
-        const response = await fetch("/orders.json")
-        const orders = await response.json()
-        const pending = orders.filter((o: any) => o.status === "pending")
-        setPendingOrders(pending)
+        const destIncoming = await v2WarehouseOrdersEnriched(warehouseCode, { position: "destination", status: "to_dest_wh" })
+        const originIncoming = await v2WarehouseOrdersEnriched(warehouseCode, { position: "origin", status: "to_origin_wh" })
+        const items = ([...(destIncoming as any[]), ...(originIncoming as any[])] as any[]).map((o: any) => ({
+          id: String(o.id),
+          trackingNumber: o.trackingNumber,
+          status: o.status,
+          productName: o.productName || "",
+          customerAddress: o.customerAddress || "",
+        }))
+        setPendingOrders(items)
       } catch (error) {
         console.error("Error fetching orders:", error)
       }
     }
+    loadIncoming()
+  }, [warehouseCode])
 
-    fetchPendingOrders()
-  }, [])
-
-  const handleReceive = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsProcessing(true)
-
-    try {
-      const order = pendingOrders.find((o) => o.trackingNumber === trackingNumber)
-
-      if (!order) {
-        toast({
-          title: "Lỗi",
-          description: "Không tìm thấy đơn hàng với mã vận đơn này",
-          variant: "destructive",
-        })
-        setIsProcessing(false)
-        return
-      }
-
-      const result = await updateOrderStatusAction(order.id, "warehouse_received", "Đã nhận hàng tại kho", user?.name)
-
-      if (result.success) {
-        toast({
-          title: "Nhận hàng thành công!",
-          description: `Đã nhận đơn hàng ${trackingNumber} vào kho`,
-        })
-        setPendingOrders((prev) => prev.filter((o) => o.id !== order.id))
-        setTrackingNumber("")
-      } else {
-        toast({
-          title: "Lỗi",
-          description: result.error || "Không thể nhận hàng",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      toast({
-        title: "Lỗi",
-        description: "Đã xảy ra lỗi khi nhận hàng",
-        variant: "destructive",
-      })
-    } finally {
-      setIsProcessing(false)
-    }
+  const receiveByTracking = async (tn: string) => {
+    await v2WarehouseReceive(tn, warehouseCode)
+    toast({ title: "Thành công", description: `Đã nhận ${tn} vào kho ${warehouseCode}` })
+    setPendingOrders((prev) => prev.filter((o) => o.trackingNumber !== tn))
   }
 
-  const handleQuickReceive = async (order: Order) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!trackingNumber) return
     setIsProcessing(true)
-
     try {
-      const result = await updateOrderStatusAction(order.id, "warehouse_received", "Đã nhận hàng tại kho", user?.name)
-
-      if (result.success) {
-        toast({
-          title: "Nhận hàng thành công!",
-          description: `Đã nhận đơn hàng ${order.trackingNumber} vào kho`,
-        })
-        setPendingOrders((prev) => prev.filter((o) => o.id !== order.id))
-      } else {
-        toast({
-          title: "Lỗi",
-          description: result.error || "Không thể nhận hàng",
-          variant: "destructive",
-        })
-      }
+      await receiveByTracking(trackingNumber)
+      setTrackingNumber("")
     } catch (error) {
-      toast({
-        title: "Lỗi",
-        description: "Đã xảy ra lỗi khi nhận hàng",
-        variant: "destructive",
-      })
+      toast({ title: "Lỗi", description: "Không thể nhận hàng", variant: "destructive" })
     } finally {
       setIsProcessing(false)
     }
@@ -122,31 +70,30 @@ export default function ReceiveOrderPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Nhận hàng</h1>
-          <p className="text-muted-foreground">Quét mã vận đơn hoặc nhập thủ công để nhận hàng vào kho</p>
+          <p className="text-muted-foreground">Quét/nhập mã vận đơn để nhận hàng vào kho</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Nhận hàng vào kho</CardTitle>
-              <CardDescription>Nhập mã vận đơn để xác nhận nhận hàng</CardDescription>
+              <CardDescription>Nhập mã vận đơn và mã kho</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleReceive} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="trackingNumber">Mã vận đơn</Label>
                   <div className="flex gap-2">
-                    <Input
-                      id="trackingNumber"
-                      placeholder="VN2025001234567"
-                      value={trackingNumber}
-                      onChange={(e) => setTrackingNumber(e.target.value)}
-                      required
-                    />
+                    <Input id="trackingNumber" placeholder="TRK2001" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} required />
                     <Button type="button" variant="outline" size="icon">
                       <Scan className="h-4 w-4" />
                     </Button>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="warehouseCode">Mã kho</Label>
+                  <Input id="warehouseCode" placeholder="WH-HCM" value={warehouseCode} onChange={(e) => setWarehouseCode(e.target.value)} required />
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isProcessing}>
@@ -160,44 +107,18 @@ export default function ReceiveOrderPage() {
             <CardHeader>
               <CardTitle>Hướng dẫn</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="h-6 w-6 rounded-full bg-chart-1 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                  1
-                </div>
-                <div>
-                  <p className="font-medium">Quét mã vận đơn</p>
-                  <p className="text-sm text-muted-foreground">Sử dụng máy quét hoặc nhập thủ công</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="h-6 w-6 rounded-full bg-chart-1 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                  2
-                </div>
-                <div>
-                  <p className="font-medium">Kiểm tra hàng hóa</p>
-                  <p className="text-sm text-muted-foreground">Đảm bảo hàng hóa nguyên vẹn</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="h-6 w-6 rounded-full bg-chart-1 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                  3
-                </div>
-                <div>
-                  <p className="font-medium">Xác nhận nhận hàng</p>
-                  <p className="text-sm text-muted-foreground">Hệ thống sẽ cập nhật trạng thái</p>
-                </div>
-              </div>
+            <CardContent className="space-y-4 text-sm text-muted-foreground">
+              <p>1) Quét mã vận đơn hoặc nhập tay</p>
+              <p>2) Kiểm tra kiện hàng</p>
+              <p>3) Xác nhận nhận hàng</p>
             </CardContent>
           </Card>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Đơn hàng chờ nhận</CardTitle>
-            <CardDescription>Danh sách đơn hàng đang chờ nhận vào kho ({pendingOrders.length})</CardDescription>
+            <CardTitle>Đơn hàng đang đến kho</CardTitle>
+            <CardDescription>Danh sách cần nhận vào kho ({pendingOrders.length})</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -207,11 +128,11 @@ export default function ReceiveOrderPage() {
                     <Package className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <p className="font-medium">{order.trackingNumber}</p>
-                      <p className="text-sm text-muted-foreground">{order.productName}</p>
-                      <p className="text-xs text-muted-foreground">Khách hàng: {order.customerName}</p>
+                      <p className="text-sm text-muted-foreground">{order.productName || ""}</p>
+                      <p className="text-xs text-muted-foreground">{order.customerAddress || order.status}</p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => handleQuickReceive(order)} disabled={isProcessing}>
+                  <Button size="sm" variant="outline" onClick={() => receiveByTracking(order.trackingNumber)} disabled={isProcessing}>
                     Nhận hàng
                   </Button>
                 </div>
@@ -219,7 +140,7 @@ export default function ReceiveOrderPage() {
 
               {pendingOrders.length === 0 && (
                 <div className="text-center py-8">
-                  <p className="text-muted-foreground">Không có đơn hàng nào chờ nhận</p>
+                  <p className="text-muted-foreground">Không có đơn hàng cần nhận</p>
                 </div>
               )}
             </div>
@@ -229,3 +150,5 @@ export default function ReceiveOrderPage() {
     </DashboardLayout>
   )
 }
+
+

@@ -1,21 +1,13 @@
 "use client"
 
-import { useEffect } from "react"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 
 export default function HomePage() {
   const { user, isLoading } = useAuth()
-  const router = useRouter()
-
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.push(`/dashboard/${user.role}`)
-    }
-  }, [user, isLoading, router])
-
+  
+  
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -26,11 +18,6 @@ export default function HomePage() {
       </div>
     )
   }
-
-  if (user) {
-    return null
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       {/* Navigation */}
@@ -198,3 +185,6 @@ export default function HomePage() {
     </div>
   )
 }
+
+
+

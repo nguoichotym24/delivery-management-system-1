@@ -7,25 +7,19 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { Package, User } from "lucide-react"
-import { assignShipperAction } from "@/app/actions/orders"
+import { v2AssignShipper, v2ShippersByWarehouse, v2WarehouseOrdersEnriched } from "@/lib/api"
 
-interface Order {
-  id: string
-  trackingNumber: string
-  productName: string
-  customerAddress: string
-  status: string
-}
+interface Order { id: string; trackingNumber: string; status: string; productName?: string; customerAddress?: string }
 
 interface Shipper {
   id: string
   name: string
-  phone: string
-  vehicleType: string
+  phone?: string
 }
 
 export default function AssignShipperPage() {
   const { toast } = useToast()
+  const [warehouseCode, setWarehouseCode] = useState("WH-HN")
   const [orders, setOrders] = useState<Order[]>([])
   const [shippers, setShippers] = useState<Shipper[]>([])
   const [assignments, setAssignments] = useState<Record<string, string>>({})
@@ -34,66 +28,50 @@ export default function AssignShipperPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [ordersRes, shippersRes] = await Promise.all([fetch("/orders.json"), fetch("/shippers.json")])
-
-        const ordersData = await ordersRes.json()
-        const shippersData = await shippersRes.json()
-
-        const warehouseOrders = ordersData.filter((o: any) => o.status === "warehouse_received")
-
-        setOrders(warehouseOrders)
-        setShippers(shippersData)
+        const [ordersData, shippersData] = await Promise.all([
+          v2WarehouseOrdersEnriched(warehouseCode, { position: "destination", status: "arrived_dest_wh" }),
+          v2ShippersByWarehouse(warehouseCode),
+        ])
+        const mappedOrders = (ordersData as any[]).map((o: any) => ({
+          id: String(o.id),
+          trackingNumber: o.trackingNumber,
+          status: o.status,
+          productName: o.productName || '',
+          customerAddress: o.customerAddress || '',
+        }))
+        const mappedShippers = (shippersData as any[]).map((s: any) => ({
+          id: String(s.id),
+          name: s.name,
+          phone: s.phone,
+        }))
+        setOrders(mappedOrders)
+        setShippers(mappedShippers)
       } catch (error) {
         console.error("Error fetching data:", error)
       }
     }
-
     fetchData()
-  }, [])
+  }, [warehouseCode])
 
   const handleAssign = async (orderId: string) => {
     const shipperId = assignments[orderId]
     if (!shipperId) {
-      toast({
-        title: "Lỗi",
-        description: "Vui lòng chọn shipper",
-        variant: "destructive",
-      })
+      toast({ title: "Lỗi", description: "Vui lòng chọn shipper", variant: "destructive" })
       return
     }
 
     setAssigning(orderId)
-
     try {
-      const shipper = shippers.find((s) => s.id === shipperId)
-      if (!shipper) return
-
-      const result = await assignShipperAction(orderId, shipperId, shipper.name)
-
-      if (result.success) {
-        toast({
-          title: "Phân công thành công!",
-          description: `Đã phân công đơn hàng cho ${shipper.name}`,
-        })
-        setOrders((prev) => prev.filter((o) => o.id !== orderId))
-        setAssignments((prev) => {
-          const newAssignments = { ...prev }
-          delete newAssignments[orderId]
-          return newAssignments
-        })
-      } else {
-        toast({
-          title: "Lỗi",
-          description: result.error || "Không thể phân công shipper",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      toast({
-        title: "Lỗi",
-        description: "Đã xảy ra lỗi khi phân công shipper",
-        variant: "destructive",
+      await v2AssignShipper(Number(orderId), Number(shipperId))
+      toast({ title: "Thành công", description: "Đã phân công shipper" })
+      setOrders((prev) => prev.filter((o) => o.id !== orderId))
+      setAssignments((prev) => {
+        const next = { ...prev }
+        delete next[orderId]
+        return next
       })
+    } catch (error) {
+      toast({ title: "Lỗi", description: "Không thể phân công shipper", variant: "destructive" })
     } finally {
       setAssigning(null)
     }
@@ -104,8 +82,22 @@ export default function AssignShipperPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Phân công Shipper</h1>
-          <p className="text-muted-foreground">Chọn shipper cho các đơn hàng sẵn sàng giao</p>
+          <p className="text-muted-foreground">Chọn shipper cho đơn hàng đã về kho đích</p>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Mã kho</CardTitle>
+            <CardDescription>Kho đích để phân công</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <input
+              className="w-full border rounded px-3 py-2"
+              value={warehouseCode}
+              onChange={(e) => setWarehouseCode((e.target as HTMLInputElement).value)}
+            />
+          </CardContent>
+        </Card>
 
         <div className="grid gap-6 md:grid-cols-3">
           {shippers.map((shipper) => (
@@ -117,13 +109,10 @@ export default function AssignShipperPage() {
                   </div>
                   <div>
                     <CardTitle className="text-base">{shipper.name}</CardTitle>
-                    <CardDescription>{shipper.vehicleType}</CardDescription>
+                    <CardDescription>{shipper.phone}</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{shipper.phone}</p>
-              </CardContent>
             </Card>
           ))}
         </div>
@@ -140,9 +129,8 @@ export default function AssignShipperPage() {
                   <div className="flex items-start gap-3 flex-1">
                     <Package className="h-5 w-5 text-muted-foreground mt-0.5" />
                     <div className="flex-1">
-                      <p className="font-medium">{order.productName}</p>
-                      <p className="text-sm text-muted-foreground">Mã: {order.trackingNumber}</p>
-                      <p className="text-sm text-muted-foreground">Địa chỉ: {order.customerAddress}</p>
+                      <p className="font-medium">Mã: {order.trackingNumber}</p>
+                      <p className="text-sm text-muted-foreground">Trạng thái: {order.status}</p>
                     </div>
                   </div>
 
@@ -171,7 +159,7 @@ export default function AssignShipperPage() {
 
               {orders.length === 0 && (
                 <div className="text-center py-12">
-                  <p className="text-muted-foreground">Không có đơn hàng nào cần phân công</p>
+                  <p className="text-muted-foreground">Không có đơn hàng cần phân công</p>
                 </div>
               )}
             </div>
@@ -181,3 +169,8 @@ export default function AssignShipperPage() {
     </DashboardLayout>
   )
 }
+
+
+
+
+

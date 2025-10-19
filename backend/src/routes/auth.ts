@@ -10,8 +10,15 @@ export const authRouter = Router()
 authRouter.post('/login', async (req, res) => {
   const { email, password } = req.body || {}
   if (!email || !password) return res.status(400).json({ message: 'email and password required' })
+  // Compatible with schema v2 (and v1 fallback: warehouse_id may be NULL)
   const user = await getOne<any>(
-    'SELECT id, uuid, email, password_hash, name, role, warehouse_id FROM users WHERE email = ? LIMIT 1',
+    `SELECT u.id, u.uuid, u.email, u.password_hash, u.name, u.role,
+            COALESCE(ws.warehouse_id, sh.home_warehouse_id, NULL) AS warehouse_id
+     FROM users u
+     LEFT JOIN warehouse_staff ws ON ws.user_id = u.id
+     LEFT JOIN shippers sh ON sh.user_id = u.id
+     WHERE u.email = ?
+     LIMIT 1`,
     [email]
   )
   if (!user) return res.status(401).json({ message: 'Invalid credentials' })
@@ -29,4 +36,3 @@ authRouter.post('/login', async (req, res) => {
   const token = jwt.sign(payload, config.jwtSecret, { expiresIn: '7d' })
   res.json({ token, user: payload })
 })
-

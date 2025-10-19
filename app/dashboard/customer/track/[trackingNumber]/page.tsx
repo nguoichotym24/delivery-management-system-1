@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { useParams } from "next/navigation"
 import Image from "next/image"
 import { DeliveryMap } from "@/components/delivery-map"
+import { v2OrderDetail } from "@/lib/api"
 
 interface Order {
   id: string
@@ -65,12 +66,37 @@ export default function TrackOrderPage() {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const response = await fetch("/orders.json")
-        const orders = await response.json()
-        const foundOrder = orders.find((o: Order) => o.trackingNumber === trackingNumber)
-        setOrder(foundOrder || null)
+        const detail: any = await v2OrderDetail({ trackingNumber })
+        if (detail) {
+          const mapped: Order = {
+            id: String(detail.id),
+            trackingNumber: detail.trackingNumber,
+            customerName: detail.customerName || "",
+            customerPhone: detail.customerPhone || "",
+            customerAddress: detail.customerAddress || "",
+            sellerName: detail.sellerName || "",
+            sellerStoreName: "",
+            sellerPhone: "",
+            productName: detail.productName || "",
+            productValue: detail.totalAmount || 0,
+            weight: 0,
+            status: detail.status,
+            warehouseName: "",
+            shipperName: null,
+            shipperPhone: null,
+            images: [],
+            videos: [],
+            createdAt: detail.createdAt,
+            updatedAt: detail.updatedAt,
+            statusHistory: [],
+          }
+          setOrder(mapped)
+        } else {
+          setOrder(null)
+        }
       } catch (error) {
         console.error("Error fetching order:", error)
+        setOrder(null)
       } finally {
         setLoading(false)
       }
@@ -313,3 +339,4 @@ export default function TrackOrderPage() {
     </DashboardLayout>
   )
 }
+

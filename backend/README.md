@@ -10,15 +10,21 @@ Structure
 - `src/db.ts`: MySQL connection pool and helpers.
 - `src/middleware/*`: Auth (JWT) + Role guard.
 - `src/routes/*`: Feature routes (auth, orders, users, warehouse, shipper, admin).
-- `db/schema.sql`: MySQL schema (tables + enums).
-- `db/seed.sql`: Sample data for quick start.
+- `db/schema.sql`: MySQL schema v1 (simple roles in one table).
+- `db/seed.sql`: Sample data for v1.
+- `db/schema_v2.sql`: Normalized schema for multi-warehouse routing, shipper assignment, transfers.
+- `db/seed_v2.sql`: Minimal seed for v2.
 - `.env.example`: Copy to `.env` and fill in DB + JWT settings.
 
 Run (dev)
 1) Create a MySQL database and user.
-2) Import schema and seed:
-   - `mysql -u <user> -p <db> < db/schema.sql`
-   - `mysql -u <user> -p <db> < db/seed.sql`
+2) Import schema and seed (choose one):
+   - Simple v1:
+     - `mysql -u <user> -p <db> < db/schema.sql`
+     - `mysql -u <user> -p <db> < db/seed.sql`
+   - Normalized v2 (khuyến nghị cho luồng warehouse -> warehouse -> shipper):
+     - `mysql -u <user> -p <db> < db/schema_v2.sql`
+     - `mysql -u <user> -p <db> < db/seed_v2.sql`
 3) Copy `.env.example` to `.env` and set values.
 4) Install deps and start:
    - `cd backend`
@@ -63,4 +69,3 @@ Main Endpoints
 Notes
 - File uploads are modeled as URL submissions (`order_media`), integrate storage later.
 - Passwords are hashed (bcrypt). Do not return password hashes in responses.
-

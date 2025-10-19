@@ -330,7 +330,7 @@ export default function AdminUsersPage() {
             <div className="space-y-3">
               {filteredUsers.map((user) => (
                 <div
-                  key={user.id}
+                  key={`${user.role}-${user.id}-${user.email}`}
                   className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-lg border gap-3"
                 >
                   <div className="flex-1">
