@@ -136,3 +136,8 @@ export async function listUsers(role?: string) {
   const q = role ? `?role=${encodeURIComponent(role)}` : ''
   return apiGet(`/users${q}`)
 }
+
+// v2 order history
+export async function v2OrderHistory(id: number | string) {
+  return apiGet(`/v2/orders/${id}/history`)
+}

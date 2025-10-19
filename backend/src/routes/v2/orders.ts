@@ -110,6 +110,25 @@ ordersV2Router.get('/detail', authRequired, async (req, res) => {
   }
 })
 
+// Order status history
+ordersV2Router.get('/:id/history', authRequired, async (req, res) => {
+  try {
+    const id = Number(req.params.id)
+    if (!id) return res.status(400).json({ message: 'invalid id' })
+    const [rows] = await query<any>(
+      `SELECT h.status, h.note, h.created_at as timestamp, u.name as updatedBy
+       FROM order_status_history h
+       LEFT JOIN users u ON u.id = h.updated_by
+       WHERE h.order_id = ?
+       ORDER BY h.created_at ASC`,
+      [id]
+    )
+    res.json(rows)
+  } catch (e: any) {
+    res.status(500).json({ message: e.message || 'error' })
+  }
+})
+
 // Create order with origin/destination warehouses resolved from seller/customer provinces
 // Body: { customerId, items:[{name,quantity,price,image}], totalAmount, shippingFee, notes }
 ordersV2Router.post('/', authRequired, allowRoles('seller','admin'), async (req, res) => {

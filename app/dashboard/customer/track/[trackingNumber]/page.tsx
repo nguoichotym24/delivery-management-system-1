@@ -40,12 +40,18 @@ interface Order {
 }
 
 const statusLabels: Record<string, string> = {
-  pending: "Ch·ªù x·ª≠ l√Ω",
-  warehouse_received: "ƒê√£ nh·∫≠n t·∫°i kho",
-  assigned_shipper: "ƒê√£ ph√¢n c√¥ng shipper",
-  in_transit: "ƒêang giao h√†ng",
-  delivered: "ƒê√£ giao h√†ng",
-  failed: "Giao th·∫•t b·∫°i",
+  created: '–„ t?o',
+  seller_ready: 'Ngu?i b·n s?n s‡ng',
+  to_origin_wh: '–ang d?n kho ngu?i b·n',
+  arrived_origin_wh: '–„ d?n kho ngu?i b·n',
+  to_dest_wh: '–ang d?n kho kh·ch',
+  arrived_dest_wh: '–„ d?n kho kh·ch',
+  assigned_shipper: '–„ ph‚n cÙng shipper',
+  out_for_delivery: '–ang giao h‡ng',
+  delivered: '–„ giao h‡ng',
+  delivery_failed: 'Giao th?t b?i',
+  returned: 'Ho‡n h‡ng',
+  cancelled: '–„ h?y',
 }
 
 const statusColors: Record<string, string> = {
@@ -88,7 +94,7 @@ export default function TrackOrderPage() {
             videos: [],
             createdAt: detail.createdAt,
             updatedAt: detail.updatedAt,
-            statusHistory: [],
+            statusHistory: history ?? [],
           }
           setOrder(mapped)
         } else {
@@ -339,4 +345,7 @@ export default function TrackOrderPage() {
     </DashboardLayout>
   )
 }
+
+
+
 
