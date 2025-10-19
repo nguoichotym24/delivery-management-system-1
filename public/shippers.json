@@ -1,0 +1,34 @@
+[
+  {
+    "id": "4",
+    "email": "shipper@example.com",
+    "password": "password123",
+    "name": "Phạm Văn D",
+    "phone": "0934567890",
+    "vehicleType": "Xe máy",
+    "licensePlate": "59A-12345",
+    "avatar": "/face-1.png",
+    "createdAt": "2024-11-20T12:00:00Z",
+    "status": "active",
+    "totalDeliveries": 156,
+    "successRate": 98.5,
+    "totalEarnings": 12500000,
+    "rating": 4.8
+  },
+  {
+    "id": "7",
+    "email": "shipper2@example.com",
+    "password": "password123",
+    "name": "Hoàng Thị F",
+    "phone": "0945678901",
+    "vehicleType": "Xe máy",
+    "licensePlate": "59A-54321",
+    "avatar": "/professional-asian-businesswoman-portrait.jpg",
+    "createdAt": "2024-12-05T14:15:00Z",
+    "status": "active",
+    "totalDeliveries": 89,
+    "successRate": 97.2,
+    "totalEarnings": 7800000,
+    "rating": 4.6
+  }
+]

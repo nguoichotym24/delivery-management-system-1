@@ -1,0 +1,14 @@
+[
+  {
+    "id": "5",
+    "email": "admin@example.com",
+    "password": "password123",
+    "name": "Hoàng Thị E",
+    "phone": "0945678901",
+    "avatar": "/professional-asian-businesswoman-portrait.jpg",
+    "role": "admin",
+    "permissions": ["manage_users", "manage_orders", "manage_system", "view_reports"],
+    "createdAt": "2024-09-01T08:00:00Z",
+    "status": "active"
+  }
+]

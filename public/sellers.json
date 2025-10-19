@@ -1,0 +1,36 @@
+[
+  {
+    "id": "2",
+    "email": "seller@example.com",
+    "password": "password123",
+    "name": "Trần Thị B",
+    "phone": "0912345678",
+    "storeName": "Cửa hàng điện tử ABC",
+    "address": "456 Đường Nguyễn Huệ, Quận 1, TP.HCM",
+    "avatar": "/professional-asian-businesswoman-portrait.jpg",
+    "taxId": "0123456789",
+    "bankAccount": "1234567890",
+    "bankName": "Vietcombank",
+    "createdAt": "2024-11-15T08:00:00Z",
+    "status": "active",
+    "totalOrders": 45,
+    "totalRevenue": 250000000
+  },
+  {
+    "id": "6",
+    "email": "seller2@example.com",
+    "password": "password123",
+    "name": "Phạm Văn E",
+    "phone": "0934567890",
+    "storeName": "Cửa hàng thời trang XYZ",
+    "address": "321 Đường Pasteur, Quận 1, TP.HCM",
+    "avatar": "/face-1.png",
+    "taxId": "0987654321",
+    "bankAccount": "0987654321",
+    "bankName": "Techcombank",
+    "createdAt": "2024-12-01T10:30:00Z",
+    "status": "active",
+    "totalOrders": 28,
+    "totalRevenue": 180000000
+  }
+]

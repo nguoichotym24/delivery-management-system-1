@@ -1,0 +1,54 @@
+[
+  {
+    "id": "1",
+    "email": "customer@example.com",
+    "password": "password123",
+    "name": "Nguyễn Văn A",
+    "role": "customer",
+    "phone": "0901234567",
+    "address": "123 Đường Lê Lợi, Quận 1, TP.HCM",
+    "avatar": "/face-1.png"
+  },
+  {
+    "id": "2",
+    "email": "seller@example.com",
+    "password": "password123",
+    "name": "Trần Thị B",
+    "role": "seller",
+    "phone": "0912345678",
+    "storeName": "Cửa hàng điện tử ABC",
+    "address": "456 Đường Nguyễn Huệ, Quận 1, TP.HCM",
+    "avatar": "/professional-asian-businesswoman-portrait.jpg"
+  },
+  {
+    "id": "3",
+    "email": "warehouse@example.com",
+    "password": "password123",
+    "name": "Lê Văn C",
+    "role": "warehouse",
+    "phone": "0923456789",
+    "warehouseName": "Kho Quận 1",
+    "address": "789 Đường Trần Hưng Đạo, Quận 1, TP.HCM",
+    "avatar": "/professional-asian-business-manager-portrait.jpg"
+  },
+  {
+    "id": "4",
+    "email": "shipper@example.com",
+    "password": "password123",
+    "name": "Phạm Văn D",
+    "role": "shipper",
+    "phone": "0934567890",
+    "vehicleType": "Xe máy",
+    "licensePlate": "59A-12345",
+    "avatar": "/face-1.png"
+  },
+  {
+    "id": "5",
+    "email": "admin@example.com",
+    "password": "password123",
+    "name": "Hoàng Thị E",
+    "role": "admin",
+    "phone": "0945678901",
+    "avatar": "/professional-asian-businesswoman-portrait.jpg"
+  }
+]

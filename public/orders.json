@@ -1,0 +1,138 @@
+[
+  {
+    "id": "DH001",
+    "trackingNumber": "VN2025001234567",
+    "customerId": "1",
+    "customerName": "Nguyễn Văn A",
+    "customerPhone": "0901234567",
+    "customerAddress": "123 Đường Lê Lợi, Quận 1, TP.HCM",
+    "sellerId": "2",
+    "sellerName": "Trần Thị B",
+    "sellerStoreName": "Cửa hàng điện tử ABC",
+    "sellerPhone": "0912345678",
+    "productName": "Điện thoại Samsung Galaxy S24",
+    "productValue": 15000000,
+    "weight": 0.5,
+    "status": "delivered",
+    "warehouseId": "3",
+    "warehouseName": "Kho Quận 1",
+    "shipperId": "4",
+    "shipperName": "Phạm Văn D",
+    "shipperPhone": "0934567890",
+    "images": ["/placeholder.svg?height=400&width=400", "/placeholder.svg?height=400&width=400"],
+    "videos": [],
+    "createdAt": "2025-01-05T10:30:00Z",
+    "updatedAt": "2025-01-07T16:45:00Z",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "timestamp": "2025-01-05T10:30:00Z",
+        "note": "Đơn hàng đã được tạo"
+      },
+      {
+        "status": "warehouse_received",
+        "timestamp": "2025-01-05T14:20:00Z",
+        "note": "Đã nhận hàng tại kho"
+      },
+      {
+        "status": "assigned_shipper",
+        "timestamp": "2025-01-06T08:00:00Z",
+        "note": "Đã phân công shipper"
+      },
+      {
+        "status": "in_transit",
+        "timestamp": "2025-01-06T09:15:00Z",
+        "note": "Đang giao hàng"
+      },
+      {
+        "status": "delivered",
+        "timestamp": "2025-01-07T16:45:00Z",
+        "note": "Giao hàng thành công"
+      }
+    ]
+  },
+  {
+    "id": "DH002",
+    "trackingNumber": "VN2025001234568",
+    "customerId": "1",
+    "customerName": "Nguyễn Văn A",
+    "customerPhone": "0901234567",
+    "customerAddress": "123 Đường Lê Lợi, Quận 1, TP.HCM",
+    "sellerId": "2",
+    "sellerName": "Trần Thị B",
+    "sellerStoreName": "Cửa hàng điện tử ABC",
+    "sellerPhone": "0912345678",
+    "productName": "Laptop Dell XPS 15",
+    "productValue": 35000000,
+    "weight": 2.5,
+    "status": "in_transit",
+    "warehouseId": "3",
+    "warehouseName": "Kho Quận 1",
+    "shipperId": "4",
+    "shipperName": "Phạm Văn D",
+    "shipperPhone": "0934567890",
+    "images": [],
+    "videos": [],
+    "createdAt": "2025-01-06T11:00:00Z",
+    "updatedAt": "2025-01-07T09:30:00Z",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "timestamp": "2025-01-06T11:00:00Z",
+        "note": "Đơn hàng đã được tạo"
+      },
+      {
+        "status": "warehouse_received",
+        "timestamp": "2025-01-06T15:30:00Z",
+        "note": "Đã nhận hàng tại kho"
+      },
+      {
+        "status": "assigned_shipper",
+        "timestamp": "2025-01-07T08:00:00Z",
+        "note": "Đã phân công shipper"
+      },
+      {
+        "status": "in_transit",
+        "timestamp": "2025-01-07T09:30:00Z",
+        "note": "Đang giao hàng"
+      }
+    ]
+  },
+  {
+    "id": "DH003",
+    "trackingNumber": "VN2025001234569",
+    "customerId": "1",
+    "customerName": "Nguyễn Văn A",
+    "customerPhone": "0901234567",
+    "customerAddress": "123 Đường Lê Lợi, Quận 1, TP.HCM",
+    "sellerId": "2",
+    "sellerName": "Trần Thị B",
+    "sellerStoreName": "Cửa hàng điện tử ABC",
+    "sellerPhone": "0912345678",
+    "productName": "Tai nghe AirPods Pro",
+    "productValue": 5000000,
+    "weight": 0.2,
+    "status": "warehouse_received",
+    "warehouseId": "3",
+    "warehouseName": "Kho Quận 1",
+    "shipperId": null,
+    "shipperName": null,
+    "shipperPhone": null,
+    "images": [],
+    "videos": [],
+    "createdAt": "2025-01-07T08:00:00Z",
+    "updatedAt": "2025-01-07T10:15:00Z",
+    "statusHistory": [
+      {
+        "status": "pending",
+        "timestamp": "2025-01-07T08:00:00Z",
+        "note": "Đơn hàng đã được tạo"
+      },
+      {
+        "status": "warehouse_received",
+        "timestamp": "2025-01-07T10:15:00Z",
+        "note": "Đã nhận hàng tại kho"
+      }
+    ]
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "3",
+    "email": "warehouse@example.com",
+    "password": "password123",
+    "name": "Kho Quận 1",
+    "address": "789 Đường Trần Hưng Đạo, Quận 1, TP.HCM",
+    "phone": "0923456789",
+    "manager": "Lê Văn C",
+    "capacity": 5000,
+    "currentItems": 1250,
+    "createdAt": "2024-10-01T08:00:00Z",
+    "status": "active",
+    "coordinates": { "lat": 10.7769, "lng": 106.6966 }
+  },
+  {
+    "id": "8",
+    "email": "warehouse2@example.com",
+    "password": "password123",
+    "name": "Kho Quận 3",
+    "address": "123 Đường Võ Văn Tần, Quận 3, TP.HCM",
+    "phone": "0956789012",
+    "manager": "Ngô Thị G",
+    "capacity": 3000,
+    "currentItems": 850,
+    "createdAt": "2024-11-10T09:30:00Z",
+    "status": "active",
+    "coordinates": { "lat": 10.7833, "lng": 106.6833 }
+  }
+]
