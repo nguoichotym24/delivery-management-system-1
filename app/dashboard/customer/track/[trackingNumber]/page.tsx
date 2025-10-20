@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { useParams } from "next/navigation"
 import Image from "next/image"
 import { DeliveryMap } from "@/components/delivery-map"
-import { v2OrderDetail } from "@/lib/api"
+import { v2OrderDetail, v2OrderHistory } from "@/lib/api"
 
 interface Order {
   id: string
@@ -35,23 +35,23 @@ interface Order {
   statusHistory: Array<{
     status: string
     timestamp: string
-    note: string
+    note?: string
   }>
 }
 
 const statusLabels: Record<string, string> = {
-  created: '�� t?o',
-  seller_ready: 'Ngu?i b�n s?n s�ng',
-  to_origin_wh: '�ang d?n kho ngu?i b�n',
-  arrived_origin_wh: '�� d?n kho ngu?i b�n',
-  to_dest_wh: '�ang d?n kho kh�ch',
-  arrived_dest_wh: '�� d?n kho kh�ch',
-  assigned_shipper: '�� ph�n c�ng shipper',
-  out_for_delivery: '�ang giao h�ng',
-  delivered: '�� giao h�ng',
-  delivery_failed: 'Giao th?t b?i',
-  returned: 'Ho�n h�ng',
-  cancelled: '�� h?y',
+  created: 'Mới tạo',
+  seller_ready: 'Người bán sẵn sàng',
+  to_origin_wh: 'Đang đến kho người bán',
+  arrived_origin_wh: 'Đã đến kho người bán',
+  to_dest_wh: 'Đang đến kho khách',
+  arrived_dest_wh: 'Đã đến kho khách',
+  assigned_shipper: 'Đã phân công shipper',
+  out_for_delivery: 'Đang giao hàng',
+  delivered: 'Đã giao hàng',
+  delivery_failed: 'Giao thất bại',
+  returned: 'Hoàn hàng',
+  cancelled: 'Đã hủy',
 }
 
 const statusColors: Record<string, string> = {
@@ -74,6 +74,12 @@ export default function TrackOrderPage() {
       try {
         const detail: any = await v2OrderDetail({ trackingNumber })
         if (detail) {
+          let historyItems: Array<{ status: string; timestamp: string; note?: string }> = []
+          try {
+            const h = await v2OrderHistory(detail.id)
+            if (Array.isArray(h)) historyItems = h
+          } catch {}
+
           const mapped: Order = {
             id: String(detail.id),
             trackingNumber: detail.trackingNumber,
@@ -84,7 +90,7 @@ export default function TrackOrderPage() {
             sellerStoreName: "",
             sellerPhone: "",
             productName: detail.productName || "",
-            productValue: detail.totalAmount || 0,
+            productValue: Number(detail.totalAmount || 0),
             weight: 0,
             status: detail.status,
             warehouseName: "",
@@ -94,7 +100,7 @@ export default function TrackOrderPage() {
             videos: [],
             createdAt: detail.createdAt,
             updatedAt: detail.updatedAt,
-            statusHistory: history ?? [],
+            statusHistory: Array.isArray(historyItems) ? historyItems : [],
           }
           setOrder(mapped)
         } else {
@@ -107,7 +113,6 @@ export default function TrackOrderPage() {
         setLoading(false)
       }
     }
-
     fetchOrder()
   }, [trackingNumber])
 
@@ -123,7 +128,7 @@ export default function TrackOrderPage() {
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-chart-1 mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-chart-1 mx-auto" />
             <p className="mt-4 text-muted-foreground">Đang tải thông tin đơn hàng...</p>
           </div>
         </div>
@@ -163,7 +168,7 @@ export default function TrackOrderPage() {
               Quay lại
             </Button>
           </Link>
-          <Badge className={statusColors[order.status]}>{statusLabels[order.status]}</Badge>
+          <Badge className={statusColors[order.status]}>{statusLabels[order.status] ?? order.status}</Badge>
         </div>
 
         <div>
@@ -269,7 +274,7 @@ export default function TrackOrderPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {order.statusHistory.map((history, index) => (
+              {(Array.isArray(order.statusHistory) ? order.statusHistory : []).map((history, index) => (
                 <div key={index} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <div
@@ -284,7 +289,7 @@ export default function TrackOrderPage() {
                     {index < order.statusHistory.length - 1 && <div className="w-0.5 h-12 bg-border"></div>}
                   </div>
                   <div className="flex-1 pb-8">
-                    <p className="font-medium">{statusLabels[history.status]}</p>
+                    <p className="font-medium">{statusLabels[history.status] ?? history.status}</p>
                     <p className="text-sm text-muted-foreground">{history.note}</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       {new Date(history.timestamp).toLocaleString("vi-VN")}
@@ -299,7 +304,6 @@ export default function TrackOrderPage() {
         <Card>
           <CardHeader>
             <CardTitle>Bản đồ theo dõi giao hàng</CardTitle>
-            <CardDescription>Đường đi từ cửa hàng đến khách hàng</CardDescription>
           </CardHeader>
           <CardContent>
             <DeliveryMap routes={mockRoutes} />
@@ -345,7 +349,4 @@ export default function TrackOrderPage() {
     </DashboardLayout>
   )
 }
-
-
-
 

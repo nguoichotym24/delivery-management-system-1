@@ -14,7 +14,7 @@ import { Search, UserPlus, Edit, Trash2, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { createUserAction, updateUserAction, deleteUserAction } from "@/app/actions/users"
-import { listUsers } from "@/lib/api"
+import { listUsers, adminCreateUser, adminUpdateUser, adminDeleteUser } from "@/lib/api"
 
 interface User {
   id: string
@@ -52,7 +52,9 @@ export default function AdminUsersPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; userId: string | null }>({ open: false, userId: null })
   const [formData, setFormData] = useState({ name: "", email: "", password: "", role: "customer", phone: "", address: "" })
-  const [submitting, setSubmitting] = useState(false)
+  
+  const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({})
+const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
@@ -90,26 +92,39 @@ export default function AdminUsersPage() {
   function openCreateDialog() {
     setEditingUser(null)
     setFormData({ name: "", email: "", password: "", role: "customer", phone: "", address: "" })
+    setFormErrors({})
     setShowDialog(true)
   }
 
   function openEditDialog(user: User) {
     setEditingUser(user)
     setFormData({ name: user.name, email: user.email, password: "", role: user.role, phone: user.phone, address: user.address || "" })
+    setFormErrors({})
     setShowDialog(true)
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setSubmitting(true)
+    function validateForm() {
+    const errors: { email?: string; password?: string } = {}
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(formData.email)) {
+      errors.email = 'Invalid email format'
+    }
+    if (!editingUser) {
+      if (!formData.password || formData.password.length < 8) {
+        errors.password = 'Password must be at least 8 characters'
+      }
+    }
+    setFormErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()\n    if (!validateForm()) return\n    setSubmitting(true)
     try {
       if (editingUser) {
-        const result = await updateUserAction(editingUser.id, formData as any)
-        if (!result.success) throw new Error(result.error)
+        await adminUpdateUser(editingUser.id, { name: formData.name, role: formData.role, phone: formData.phone, address: formData.address });
         toast({ title: "Updated" })
       } else {
-        const result = await createUserAction(formData as any)
-        if (!result.success) throw new Error(result.error)
+        await adminCreateUser({ name: formData.name, email: formData.email, password: formData.password, role: formData.role, phone: formData.phone, address: formData.address });
         toast({ title: "Created" })
       }
     } catch (err) {
@@ -124,9 +139,8 @@ export default function AdminUsersPage() {
     if (!deleteDialog.userId) return
     setDeleting(true)
     try {
-      const result = await deleteUserAction(deleteDialog.userId)
-      if (!result.success) throw new Error(result.error)
-      toast({ title: "Deleted" })
+      await adminDeleteUser(deleteDialog.userId);
+        toast({ title: "Deleted" })
     } catch (err) {
       toast({ title: "Error", description: "Delete failed", variant: "destructive" })
     } finally {
@@ -250,12 +264,14 @@ export default function AdminUsersPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+              <Input id="email" type="email" value={formData.email} onChange={(e) =>
+              {formErrors.email && <p className="text-xs text-destructive">{formErrors.email}</p>} setFormData({ ...formData, email: e.target.value })} />
             </div>
             {!editingUser && (
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+                <Input id="password" type="password" value={formData.password} onChange={(e) =>
+                {formErrors.password && <p className="text-xs text-destructive">{formErrors.password}</p>} setFormData({ ...formData, password: e.target.value })} />
               </div>
             )}
             <div className="space-y-2">
@@ -300,4 +316,13 @@ export default function AdminUsersPage() {
     </DashboardLayout>
   )
 }
+
+
+
+
+
+
+
+
+
 

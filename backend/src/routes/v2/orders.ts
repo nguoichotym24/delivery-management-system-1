@@ -21,7 +21,7 @@ async function findWarehouseIdByProvinceCode(code: string): Promise<number | nul
 // List orders with filters: status, warehouseCode, position(origin|destination|current)
 ordersV2Router.get('/', authRequired, async (req, res) => {
   try {
-    const { status, warehouseCode, position } = req.query as any
+    const { status, warehouseCode, position, sellerId } = req.query as any
     const params: any[] = []
     let sql = 'SELECT o.* FROM orders o'
 
@@ -48,11 +48,52 @@ ordersV2Router.get('/', authRequired, async (req, res) => {
         sql += ' WHERE o.status = ?'
         params.push(status)
       }
+      if (sellerId) {
+        sql += params.length ? ' AND o.seller_id = ?' : ' WHERE o.seller_id = ?'
+        params.push(Number(sellerId))
+      }
     }
 
     sql += ' ORDER BY o.created_at DESC LIMIT 200'
     const [rows] = await query<any>(sql, params)
     res.json(rows)
+  } catch (e: any) {
+    res.status(500).json({ message: e.message || 'error' })
+  }
+})
+
+// Seller enriched list
+ordersV2Router.get('/seller', authRequired, allowRoles('seller', 'admin'), async (req, res) => {
+  try {
+    const sellerId = Number((req.query.sellerId as any) || req.user!.id)
+    const { status } = req.query as any
+    const params: any[] = [sellerId]
+    let where = 'WHERE o.seller_id = ?'
+    if (status) {
+      where += ' AND o.status = ?'
+      params.push(status)
+    }
+    const sql = `
+      SELECT o.id, o.tracking_number, o.status, o.total_amount, o.created_at,
+             cu.name AS customer_name,
+             (SELECT oi.name FROM order_items oi WHERE oi.order_id = o.id ORDER BY oi.id ASC LIMIT 1) AS product_name
+      FROM orders o
+      JOIN users cu ON cu.id = o.customer_id
+      ${where}
+      ORDER BY o.created_at DESC
+      LIMIT 200
+    `
+    const [rows] = await query<any>(sql, params)
+    const result = rows.map((r: any) => ({
+      id: String(r.id),
+      trackingNumber: r.tracking_number,
+      status: r.status,
+      productName: r.product_name || '',
+      customerName: r.customer_name || '',
+      productValue: Number(r.total_amount || 0),
+      createdAt: r.created_at,
+    }))
+    res.json(result)
   } catch (e: any) {
     res.status(500).json({ message: e.message || 'error' })
   }
@@ -124,6 +165,26 @@ ordersV2Router.get('/:id/history', authRequired, async (req, res) => {
       [id]
     )
     res.json(rows)
+  } catch (e: any) {
+    res.status(500).json({ message: e.message || 'error' })
+  }
+})
+
+// Seller marks order ready at store
+ordersV2Router.put('/:id/seller-ready', authRequired, allowRoles('seller', 'admin'), async (req, res) => {
+  try {
+    const id = Number(req.params.id)
+    if (!id) return res.status(400).json({ message: 'invalid id' })
+    // update status to seller_ready
+    await query('UPDATE orders SET status="seller_ready" WHERE id=?', [id])
+    await query('INSERT INTO order_status_history (order_id, status, note, updated_by) VALUES (?,?,?,?)', [
+      id,
+      'seller_ready',
+      'Seller prepared the package',
+      req.user!.id,
+    ])
+    const updated = await getOne<any>('SELECT id, tracking_number, status, updated_at FROM orders WHERE id=?', [id])
+    res.json(updated)
   } catch (e: any) {
     res.status(500).json({ message: e.message || 'error' })
   }

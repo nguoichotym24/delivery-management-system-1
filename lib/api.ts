@@ -1,6 +1,23 @@
 // Simple API client for backend integration
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || '/api-backend'
 
+async function doFetch(path: string, init?: RequestInit) {
+  try {
+    return await fetch(`${API_BASE}${path}`, init)
+  } catch (err) {
+    // Dev fallback: if proxy rewrite not active, try absolute backend URL
+    if (API_BASE === '/api-backend') {
+      try {
+        return await fetch(`http://localhost:4000/api${path}`, init)
+      } catch {
+        // last resort try 127.0.0.1 (some environments treat localhost differently)
+        return await fetch(`http://127.0.0.1:4000/api${path}`, init)
+      }
+    }
+    throw err
+  }
+}
+
 function authHeaders() {
   if (typeof window === 'undefined') return {}
   const token = localStorage.getItem('token')
@@ -8,13 +25,13 @@ function authHeaders() {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, { headers: { ...authHeaders() }, cache: 'no-store' })
+  const res = await doFetch(path, { headers: { ...authHeaders() }, cache: 'no-store' })
   if (!res.ok) throw new Error(await res.text())
   return res.json()
 }
 
 export async function apiPost<T>(path: string, body: any): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await doFetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
@@ -24,7 +41,7 @@ export async function apiPost<T>(path: string, body: any): Promise<T> {
 }
 
 export async function apiPut<T>(path: string, body: any): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await doFetch(path, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
@@ -95,11 +112,12 @@ export async function v2ShipperComplete(orderId: number, success: boolean, note?
   return apiPost('/v2/shipper/complete', { orderId, success, note })
 }
 
-export async function v2ListOrders(params: { status?: string; warehouseCode?: string; position?: 'origin'|'destination'|'current' } = {}) {
+export async function v2ListOrders(params: { status?: string; warehouseCode?: string; position?: 'origin'|'destination'|'current'; sellerId?: string | number } = {}) {
   const q = new URLSearchParams()
   if (params.status) q.set('status', params.status)
   if (params.warehouseCode) q.set('warehouseCode', params.warehouseCode)
   if (params.position) q.set('position', params.position)
+  if (params.sellerId !== undefined) q.set('sellerId', String(params.sellerId))
   const qs = q.toString()
   return apiGet(`/v2/orders${qs ? `?${qs}` : ''}`)
 }
@@ -140,4 +158,36 @@ export async function listUsers(role?: string) {
 // v2 order history
 export async function v2OrderHistory(id: number | string) {
   return apiGet(`/v2/orders/${id}/history`)
+}
+
+// Admin user mutations
+export async function adminCreateUser(data: { name: string; email: string; password: string; role: string; phone?: string; address?: string; avatar?: string; warehouseId?: number }) {
+  return apiPost('/users', data)
+}
+
+// Seller ready
+export async function v2SellerReady(id: number | string) {
+  return apiPut(`/v2/orders/${id}/seller-ready`, {})
+}
+
+export async function adminUpdateUser(
+  id: string | number,
+  data: Partial<{ name: string; role: string; phone?: string; address?: string; avatar?: string; warehouseId?: number }>
+) {
+  return apiPut(`/users/${id}`, data)
+}
+
+export async function adminDeleteUser(id: string | number) {
+  const res = await fetch(`${API_BASE}/users/${id}`, { method: 'DELETE', headers: { ...authHeaders() } })
+  if (!res.ok) throw new Error(await res.text())
+  return res.json()
+}
+
+// Seller enriched list
+export async function v2SellerOrdersEnriched(params: { sellerId?: string | number; status?: string } = {}) {
+  const q = new URLSearchParams()
+  if (params.sellerId !== undefined) q.set('sellerId', String(params.sellerId))
+  if (params.status) q.set('status', params.status)
+  const qs = q.toString()
+  return apiGet(`/v2/orders/seller${qs ? `?${qs}` : ''}`)
 }
