@@ -32,11 +32,51 @@ usersRouter.post('/', authRequired, allowRoles('admin'), async (req, res) => {
     const existing = await getOne<any>('SELECT id FROM users WHERE email=?', [email])
     if (existing) return res.status(409).json({ message: 'email already exists' })
     const hash = await bcrypt.hash(password, 10)
-    await query(
+    const [ins] = await query(
       'INSERT INTO users (uuid, email, password_hash, name, role, phone, address) VALUES (UUID(),?,?,?,?,?,?)',
       [email, email, hash, name, role, phone || null, address || null]
     )
-    res.status(201).json({ message: 'created' })
+    const userId = (ins as any).insertId as number
+
+    // Optional role-specific upserts for schema v2
+    const {
+      // warehouse staff
+      warehouseId,
+      position,
+      // shipper
+      homeWarehouseId,
+      active,
+      // seller/customer
+      storeName,
+      provinceId,
+    } = req.body || {}
+
+    if (role === 'warehouse' && warehouseId) {
+      await query(
+        'INSERT INTO warehouse_staff (user_id, warehouse_id, position) VALUES (?,?,?) ON DUPLICATE KEY UPDATE warehouse_id=VALUES(warehouse_id), position=VALUES(position)',
+        [userId, Number(warehouseId), position || null]
+      )
+    }
+    if (role === 'shipper' && homeWarehouseId) {
+      await query(
+        'INSERT INTO shippers (user_id, home_warehouse_id, active) VALUES (?,?,?) ON DUPLICATE KEY UPDATE home_warehouse_id=VALUES(home_warehouse_id), active=VALUES(active)',
+        [userId, Number(homeWarehouseId), active ? 1 : 1]
+      )
+    }
+    if (role === 'seller' && provinceId) {
+      await query(
+        'INSERT INTO sellers (user_id, store_name, province_id) VALUES (?,?,?) ON DUPLICATE KEY UPDATE store_name=VALUES(store_name), province_id=VALUES(province_id)',
+        [userId, storeName || null, Number(provinceId)]
+      )
+    }
+    if (role === 'customer' && provinceId) {
+      await query(
+        'INSERT INTO customers (user_id, province_id) VALUES (?,?) ON DUPLICATE KEY UPDATE province_id=VALUES(province_id)',
+        [userId, Number(provinceId)]
+      )
+    }
+
+    res.status(201).json({ message: 'created', id: userId })
   } catch (e: any) {
     res.status(500).json({ message: e?.message || 'error' })
   }
@@ -51,6 +91,49 @@ usersRouter.put('/:id', authRequired, allowRoles('admin'), async (req, res) => {
       'UPDATE users SET name=COALESCE(?,name), role=COALESCE(?,role), phone=COALESCE(?,phone), address=COALESCE(?,address) WHERE id=?',
       [name, role, phone, address, id]
     )
+
+    // Clean existing role-specific rows (safe no-op if none)
+    if (role) {
+      await query('DELETE FROM warehouse_staff WHERE user_id=?', [id])
+      await query('DELETE FROM shippers WHERE user_id=?', [id])
+      await query('DELETE FROM sellers WHERE user_id=?', [id])
+      await query('DELETE FROM customers WHERE user_id=?', [id])
+
+      const {
+        warehouseId,
+        position,
+        homeWarehouseId,
+        active,
+        storeName,
+        provinceId,
+      } = req.body || {}
+
+      if (role === 'warehouse' && warehouseId) {
+        await query(
+          'INSERT INTO warehouse_staff (user_id, warehouse_id, position) VALUES (?,?,?)',
+          [id, Number(warehouseId), position || null]
+        )
+      }
+      if (role === 'shipper' && homeWarehouseId) {
+        await query(
+          'INSERT INTO shippers (user_id, home_warehouse_id, active) VALUES (?,?,?)',
+          [id, Number(homeWarehouseId), active ? 1 : 1]
+        )
+      }
+      if (role === 'seller' && provinceId) {
+        await query(
+          'INSERT INTO sellers (user_id, store_name, province_id) VALUES (?,?,?)',
+          [id, storeName || null, Number(provinceId)]
+        )
+      }
+      if (role === 'customer' && provinceId) {
+        await query(
+          'INSERT INTO customers (user_id, province_id) VALUES (?,?)',
+          [id, Number(provinceId)]
+        )
+      }
+    }
+
     res.json({ message: 'updated' })
   } catch (e: any) {
     res.status(500).json({ message: e?.message || 'error' })
