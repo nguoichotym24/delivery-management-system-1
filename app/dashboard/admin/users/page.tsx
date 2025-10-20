@@ -14,7 +14,7 @@ import { Search, UserPlus, Edit, Trash2, AlertCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { createUserAction, updateUserAction, deleteUserAction } from "@/app/actions/users"
-import { listUsers, adminCreateUser, adminUpdateUser, adminDeleteUser } from "@/lib/api"
+import { listUsers, adminCreateUser, adminUpdateUser, adminDeleteUser, listWarehousesRef, listProvincesRef } from "@/lib/api"
 
 interface User {
   id: string
@@ -26,12 +26,12 @@ interface User {
 }
 
 const roleLabels: Record<string, string> = {
-  all: "All",
-  customer: "Customer",
-  seller: "Seller",
-  warehouse: "Warehouse",
+  all: "Tất cả",
+  customer: "Khách hàng",
+  seller: "Người bán",
+  warehouse: "Kho",
   shipper: "Shipper",
-  admin: "Admin",
+  admin: "Quản trị viên",
 }
 
 const roleColors: Record<string, string> = {
@@ -66,6 +66,10 @@ export default function AdminUsersPage() {
     provinceId: "",
     storeName: "",
   })
+  const [provinces, setProvinces] = useState<Array<{ id: number; code: string; name: string }>>([])
+  const [warehouses, setWarehouses] = useState<Array<{ id: number; code: string; name: string }>>([])
+  const [provinceFilter, setProvinceFilter] = useState<string>('all')
+  const [warehouseFilter, setWarehouseFilter] = useState<string>('all')
   
   const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({})
 const [submitting, setSubmitting] = useState(false)
@@ -80,7 +84,12 @@ const [submitting, setSubmitting] = useState(false)
         const role = storedUser ? (JSON.parse(storedUser).role as string) : undefined
         if (!token || role !== 'admin') return
 
-        const allUsers: any[] = await listUsers()
+        const roleParam = roleFilter !== 'all' ? roleFilter : undefined
+        const allUsers: any[] = await listUsers({
+          role: roleParam,
+          provinceId: provinceFilter !== 'all' ? provinceFilter : undefined,
+          warehouseId: warehouseFilter !== 'all' ? warehouseFilter : undefined,
+        })
         const normalized = allUsers.map((u: any) => ({
           id: String(u.id ?? u.uuid ?? u.email),
           name: u.name,
@@ -97,7 +106,23 @@ const [submitting, setSubmitting] = useState(false)
       }
     }
     fetchUsers()
-  }, [toast])
+  }, [toast, roleFilter, provinceFilter, warehouseFilter])
+
+  // preload reference data for filters
+  useEffect(() => {
+    (async () => {
+      try {
+        if (warehouses.length === 0) {
+          const ws = await listWarehousesRef()
+          setWarehouses(ws)
+        }
+        if (provinces.length === 0) {
+          const ps = await listProvincesRef()
+          setProvinces(ps)
+        }
+      } catch {}
+    })()
+  }, [])
 
   useEffect(() => {
     let filtered = users
@@ -127,6 +152,8 @@ const [submitting, setSubmitting] = useState(false)
     })
     setFormErrors({})
     setShowDialog(true)
+    // load reference data when opening dialog
+    void preloadReferences()
   }
 
   function openEditDialog(user: User) {
@@ -147,6 +174,22 @@ const [submitting, setSubmitting] = useState(false)
     })
     setFormErrors({})
     setShowDialog(true)
+    void preloadReferences()
+  }
+
+  async function preloadReferences() {
+    try {
+      if (warehouses.length === 0) {
+        const ws = await listWarehousesRef()
+        setWarehouses(ws)
+      }
+      if (provinces.length === 0) {
+        const ps = await listProvincesRef()
+        setProvinces(ps)
+      }
+    } catch (e) {
+      // ignore silently; form can still accept manual ids
+    }
   }
 
     function validateForm() {
@@ -249,19 +292,19 @@ async function handleSubmit(e: React.FormEvent) {
         })()}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
-            <p className="text-muted-foreground">Manage all users in the system</p>
+            <h1 className="text-3xl font-bold tracking-tight">Quản lý người dùng</h1>
+            <p className="text-muted-foreground">Quản lý tất cả người dùng trong hệ thống</p>
           </div>
           <div className="flex gap-2">
             <Link href="/dashboard/admin/pending-registrations">
               <Button variant="outline">
                 <AlertCircle className="h-4 w-4 mr-2" />
-                Pending registrations
+                Đơn đăng ký chờ xác thực
               </Button>
             </Link>
             <Button onClick={openCreateDialog}>
               <UserPlus className="h-4 w-4 mr-2" />
-              New user
+              Tạo người dùng
             </Button>
           </div>
         </div>
@@ -286,24 +329,46 @@ async function handleSubmit(e: React.FormEvent) {
 
         <Card>
           <CardHeader>
-            <CardTitle>User list</CardTitle>
-            <CardDescription>Total {filteredUsers.length} users</CardDescription>
+            <CardTitle>Danh sách người dùng</CardTitle>
+            <CardDescription>Tổng số {filteredUsers.length} người dùng</CardDescription>
             <div className="flex flex-col md:flex-row gap-4 mt-4">
               <div className="flex-1">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search by name, email, phone..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                  <Input placeholder="Tìm theo tên, email, số điện thoại..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
                 </div>
               </div>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger className="w-full md:w-[200px]">
-                  <SelectValue placeholder="Filter by role" />
+                  <SelectValue placeholder="Vai trò (tất cả)" />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(roleLabels).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={provinceFilter} onValueChange={setProvinceFilter}>
+                <SelectTrigger className="w-full md:w-[220px]">
+                  <SelectValue placeholder="Tỉnh/Thành (tất cả)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả</SelectItem>
+                  {provinces.map((p) => (
+                    <SelectItem key={p.id} value={String(p.id)}>{p.code} - {p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={warehouseFilter} onValueChange={setWarehouseFilter}>
+                <SelectTrigger className="w-full md:w-[220px]">
+                  <SelectValue placeholder="Kho (tất cả)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả</SelectItem>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w.id} value={String(w.id)}>{w.code} - {w.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -324,11 +389,11 @@ async function handleSubmit(e: React.FormEvent) {
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" onClick={() => openEditDialog(user)}>
                       <Edit className="h-4 w-4 mr-2" />
-                      Edit
+                      Sửa
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setDeleteDialog({ open: true, userId: user.id })}>
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
+                      Xóa
                     </Button>
                   </div>
                 </div>
@@ -348,7 +413,7 @@ async function handleSubmit(e: React.FormEvent) {
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingUser ? "Edit user" : "Create user"}</DialogTitle>
+            <DialogTitle>{editingUser ? "Chỉnh sửa người dùng" : "Tạo người dùng"}</DialogTitle>
             <DialogDescription>{editingUser ? "Update user information" : "Enter new user information"}</DialogDescription>
           </DialogHeader>
 
@@ -402,8 +467,15 @@ async function handleSubmit(e: React.FormEvent) {
             {formData.role === 'warehouse' && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="warehouseId">Warehouse ID</Label>
-                  <Input id="warehouseId" value={formData.warehouseId} onChange={(e) => setFormData({ ...formData, warehouseId: e.target.value })} placeholder="e.g. 1" />
+                  <Label>Warehouse</Label>
+                  <Select value={String(formData.warehouseId || '')} onValueChange={(v) => setFormData({ ...formData, warehouseId: v })}>
+                    <SelectTrigger><SelectValue placeholder="Select warehouse" /></SelectTrigger>
+                    <SelectContent>
+                      {warehouses.map((w) => (
+                        <SelectItem key={w.id} value={String(w.id)}>{w.code} - {w.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="position">Position</Label>
@@ -414,16 +486,30 @@ async function handleSubmit(e: React.FormEvent) {
             {formData.role === 'shipper' && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="homeWarehouseId">Home Warehouse ID</Label>
-                  <Input id="homeWarehouseId" value={formData.homeWarehouseId} onChange={(e) => setFormData({ ...formData, homeWarehouseId: e.target.value })} placeholder="e.g. 2" />
+                  <Label>Home Warehouse</Label>
+                  <Select value={String(formData.homeWarehouseId || '')} onValueChange={(v) => setFormData({ ...formData, homeWarehouseId: v })}>
+                    <SelectTrigger><SelectValue placeholder="Select home warehouse" /></SelectTrigger>
+                    <SelectContent>
+                      {warehouses.map((w) => (
+                        <SelectItem key={w.id} value={String(w.id)}>{w.code} - {w.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             )}
             {(formData.role === 'seller' || formData.role === 'customer') && (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="provinceId">Province ID</Label>
-                  <Input id="provinceId" value={formData.provinceId} onChange={(e) => setFormData({ ...formData, provinceId: e.target.value })} placeholder="e.g. 1" />
+                  <Label>Province</Label>
+                  <Select value={String(formData.provinceId || '')} onValueChange={(v) => setFormData({ ...formData, provinceId: v })}>
+                    <SelectTrigger><SelectValue placeholder="Select province" /></SelectTrigger>
+                    <SelectContent>
+                      {provinces.map((p) => (
+                        <SelectItem key={p.id} value={String(p.id)}>{p.code} - {p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 {formData.role === 'seller' && (
                   <div className="space-y-2">
@@ -444,8 +530,8 @@ async function handleSubmit(e: React.FormEvent) {
       <Dialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ open, userId: deleteDialog.userId })}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete user</DialogTitle>
-            <DialogDescription>This action cannot be undone.</DialogDescription>
+            <DialogTitle>Xóa người dùng</DialogTitle>
+            <DialogDescription>Hành động này không thể hoàn tác.</DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDeleteDialog({ open: false, userId: null })}>Cancel</Button>

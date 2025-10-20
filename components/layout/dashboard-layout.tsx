@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import type { ReactNode } from "react"
 import { useEffect } from "react"
@@ -44,9 +44,7 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
   ],
   warehouse: [
     { label: "Tổng quan", href: "/dashboard/warehouse", icon: <BarChart3 className="h-4 w-4" /> },
-    { label: "Nhận hàng", href: "/dashboard/warehouse/receive", icon: <PackageCheck className="h-4 w-4" /> },
-    { label: "Phân công Shipper", href: "/dashboard/warehouse/assign", icon: <ClipboardList className="h-4 w-4" /> },
-    { label: "Hàng trong kho", href: "/dashboard/warehouse/inventory", icon: <Warehouse className="h-4 w-4" /> },
+    { label: "Đơn tại kho", href: "/dashboard/warehouse/orders", icon: <Warehouse className="h-4 w-4" /> },
   ],
   shipper: [
     { label: "Đơn hàng của tôi", href: "/dashboard/shipper", icon: <Truck className="h-4 w-4" /> },
@@ -55,15 +53,11 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
   admin: [
     { label: "Tổng quan", href: "/dashboard/admin", icon: <BarChart3 className="h-4 w-4" /> },
     { label: "Quản lý người dùng", href: "/dashboard/admin/users", icon: <Users className="h-4 w-4" /> },
-    {
-      label: "Đơn đăng ký chờ xác thực",
-      href: "/dashboard/admin/pending-registrations",
-      icon: <AlertCircle className="h-4 w-4" />,
-    },
+    { label: "Đơn đăng ký chờ xác thực", href: "/dashboard/admin/pending-registrations", icon: <AlertCircle className="h-4 w-4" /> },
     { label: "Quản lý đơn hàng", href: "/dashboard/admin/orders", icon: <ShoppingCart className="h-4 w-4" /> },
     { label: "Cấu hình hệ thống", href: "/dashboard/admin/settings", icon: <Settings className="h-4 w-4" /> },
   ],
-}
+ }
 
 const roleLabels: Record<UserRole, string> = {
   customer: "Khách hàng",
@@ -71,7 +65,7 @@ const roleLabels: Record<UserRole, string> = {
   warehouse: "Kho vận chuyển",
   shipper: "Người giao hàng",
   admin: "Quản trị viên",
-}
+ }
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
@@ -87,7 +81,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Đang đăng xuất...
+        Äang Ä‘Äƒng xuáº¥t...
       </div>
     )
   }
@@ -164,3 +158,4 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     </div>
   )
 }
+

@@ -12,6 +12,7 @@ import { adminRouter } from './routes/admin'
 import { ordersV2Router } from './routes/v2/orders'
 import { warehouseV2Router } from './routes/v2/warehouse'
 import { shipperV2Router } from './routes/v2/shipper'
+import { referenceRouter } from './routes/reference'
 
 const app = express()
 // Allow common dev origins to avoid CORS "Failed to fetch" during local testing
@@ -41,6 +42,7 @@ app.use('/api/orders', ordersRouter)
 app.use('/api/warehouse', warehouseRouter)
 app.use('/api/shipper', shipperRouter)
 app.use('/api/admin', adminRouter)
+app.use('/api/reference', referenceRouter)
 // v2 normalized routes
 app.use('/api/v2/orders', ordersV2Router)
 app.use('/api/v2/warehouse', warehouseV2Router)

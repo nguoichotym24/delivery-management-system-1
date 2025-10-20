@@ -150,9 +150,13 @@ export async function v2WarehouseOrdersEnriched(warehouseCode: string, opts: { s
 }
 
 // Admin users (v1 endpoints)
-export async function listUsers(role?: string) {
-  const q = role ? `?role=${encodeURIComponent(role)}` : ''
-  return apiGet(`/users${q}`)
+export async function listUsers(params: { role?: string; provinceId?: number | string; warehouseId?: number | string } = {}) {
+  const q = new URLSearchParams()
+  if (params.role) q.set('role', params.role)
+  if (params.provinceId !== undefined && params.provinceId !== null && String(params.provinceId) !== '') q.set('provinceId', String(params.provinceId))
+  if (params.warehouseId !== undefined && params.warehouseId !== null && String(params.warehouseId) !== '') q.set('warehouseId', String(params.warehouseId))
+  const qs = q.toString()
+  return apiGet(`/users${qs ? `?${qs}` : ''}`)
 }
 
 // v2 order history
@@ -216,4 +220,12 @@ export async function v2SellerOrdersEnriched(params: { sellerId?: string | numbe
   if (params.status) q.set('status', params.status)
   const qs = q.toString()
   return apiGet(`/v2/orders/seller${qs ? `?${qs}` : ''}`)
+}
+
+// Reference data
+export async function listWarehousesRef() {
+  return apiGet('/reference/warehouses')
+}
+export async function listProvincesRef() {
+  return apiGet('/reference/provinces')
 }

@@ -10,13 +10,39 @@ export const usersRouter = Router()
 usersRouter.get('/', authRequired, allowRoles('admin'), async (req, res) => {
   try {
     const role = (req.query.role as string) || null
+    const provinceId = req.query.provinceId ? Number(req.query.provinceId) : null
+    const warehouseId = req.query.warehouseId ? Number(req.query.warehouseId) : null
+    const whereParts: string[] = []
     const params: any[] = []
-    let sql = 'SELECT id, uuid, email, name, role, phone, address, created_at FROM users'
+
     if (role) {
-      sql += ' WHERE role = ?'
+      whereParts.push('u.role = ?')
       params.push(role)
     }
-    sql += ' ORDER BY created_at DESC'
+    if (provinceId) {
+      whereParts.push('(s.province_id = ? OR c.province_id = ?)')
+      params.push(provinceId, provinceId)
+    }
+    if (warehouseId) {
+      whereParts.push('(ws.warehouse_id = ? OR sh.home_warehouse_id = ?)')
+      params.push(warehouseId, warehouseId)
+    }
+
+    const whereSql = whereParts.length ? `WHERE ${whereParts.join(' AND ')}` : ''
+    const sql = `
+      SELECT u.id, u.uuid, u.email, u.name, u.role, u.phone, u.address, u.created_at,
+             s.province_id AS seller_province_id,
+             c.province_id AS customer_province_id,
+             ws.warehouse_id AS staff_warehouse_id,
+             sh.home_warehouse_id AS shipper_home_warehouse_id
+      FROM users u
+      LEFT JOIN sellers s ON s.user_id = u.id
+      LEFT JOIN customers c ON c.user_id = u.id
+      LEFT JOIN warehouse_staff ws ON ws.user_id = u.id
+      LEFT JOIN shippers sh ON sh.user_id = u.id
+      ${whereSql}
+      ORDER BY u.created_at DESC
+    `
     const [rows] = await query(sql, params)
     res.json(rows)
   } catch (e: any) {
