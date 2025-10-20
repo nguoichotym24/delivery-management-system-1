@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // Try backend first
+      // Thử backend trước
       const resp = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -57,42 +57,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("user", JSON.stringify(user))
         return true
       }
-
-      // Fallback to static JSON if backend is unavailable
-      const [customersRes, sellersRes, shippersRes, warehouseRes, adminRes] = await Promise.all([
-        fetch("/customers.json"),
-        fetch("/sellers.json"),
-        fetch("/shippers.json"),
-        fetch("/warehouses.json"),
-        fetch("/admin.json"),
-      ])
-
-      const customers = await customersRes.json()
-      const sellers = await sellersRes.json()
-      const shippers = await shippersRes.json()
-      const warehouses = await warehouseRes.json()
-      const admins = await adminRes.json()
-
-      const allUsers = [
-        ...customers.map((u: any) => ({ ...u, role: "customer" })),
-        ...sellers.map((u: any) => ({ ...u, role: "seller" })),
-        ...shippers.map((u: any) => ({ ...u, role: "shipper" })),
-        ...warehouses.map((u: any) => ({ ...u, role: "warehouse", name: u.manager })),
-        ...admins.map((u: any) => ({ ...u, role: "admin" })),
-      ]
-
-      const foundUser = allUsers.find((u: any) => u.email === email && u.password === password)
-
-      if (foundUser) {
-        const { password: _, ...userWithoutPassword } = foundUser
-        setUser(userWithoutPassword)
-        localStorage.setItem("user", JSON.stringify(userWithoutPassword))
-        return true
-      }
+      // Backend trả lỗi (401/403/4xx/5xx) => không fallback để tránh đăng nhập giả
       return false
     } catch (error) {
-      console.error("Login error:", error)
-      return false
+      // Chỉ fallback khi lỗi mạng (không kết nối được backend)
+      console.warn("Backend login unreachable, using static fallback")
+      try {
+        const [customersRes, sellersRes, shippersRes, warehouseRes, adminRes] = await Promise.all([
+          fetch("/customers.json"),
+          fetch("/sellers.json"),
+          fetch("/shippers.json"),
+          fetch("/warehouses.json"),
+          fetch("/admin.json"),
+        ])
+
+        const customers = await customersRes.json()
+        const sellers = await sellersRes.json()
+        const shippers = await shippersRes.json()
+        const warehouses = await warehouseRes.json()
+        const admins = await adminRes.json()
+
+        const allUsers = [
+          ...customers.map((u: any) => ({ ...u, role: "customer" })),
+          ...sellers.map((u: any) => ({ ...u, role: "seller" })),
+          ...shippers.map((u: any) => ({ ...u, role: "shipper" })),
+          ...warehouses.map((u: any) => ({ ...u, role: "warehouse", name: u.manager })),
+          ...admins.map((u: any) => ({ ...u, role: "admin" })),
+        ]
+
+        const foundUser = allUsers.find((u: any) => u.email === email && u.password === password)
+        if (foundUser) {
+          const { password: _, ...userWithoutPassword } = foundUser
+          setUser(userWithoutPassword)
+          localStorage.setItem("user", JSON.stringify(userWithoutPassword))
+          return true
+        }
+        return false
+      } catch (e) {
+        console.error("Login fallback error:", e)
+        return false
+      }
     }
   }
 

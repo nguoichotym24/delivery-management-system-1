@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import type React from "react"
 import Link from "next/link"
@@ -60,6 +60,12 @@ const [submitting, setSubmitting] = useState(false)
   useEffect(() => {
     const fetchUsers = async () => {
       try {
+        // Chỉ fetch khi đã đăng nhập (có token) và là admin
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+        const storedUser = typeof window !== 'undefined' ? localStorage.getItem('user') : null
+        const role = storedUser ? (JSON.parse(storedUser).role as string) : undefined
+        if (!token || role !== 'admin') return
+
         const allUsers: any[] = await listUsers()
         const normalized = allUsers.map((u: any) => ({
           id: String(u.id ?? u.uuid ?? u.email),
@@ -118,7 +124,9 @@ const [submitting, setSubmitting] = useState(false)
     return Object.keys(errors).length === 0
   }
 async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()\n    if (!validateForm()) return\n    setSubmitting(true)
+    e.preventDefault()
+    if (!validateForm()) return
+    setSubmitting(true)
     try {
       if (editingUser) {
         await adminUpdateUser(editingUser.id, { name: formData.name, role: formData.role, phone: formData.phone, address: formData.address });
@@ -152,6 +160,26 @@ async function handleSubmit(e: React.FormEvent) {
   return (
     <DashboardLayout>
       <div className="space-y-6">
+        {/* Guard UI nếu chưa đăng nhập hoặc không phải admin */}
+        {(() => {
+          const storedUser = typeof window !== 'undefined' ? localStorage.getItem('user') : null
+          const role = storedUser ? (JSON.parse(storedUser).role as string) : undefined
+          if (!storedUser) {
+            return (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Vui lòng đăng nhập bằng tài khoản admin để xem danh sách người dùng.</p>
+              </div>
+            )
+          }
+          if (role !== 'admin') {
+            return (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Bạn không có quyền truy cập trang này.</p>
+              </div>
+            )
+          }
+          return null
+        })()}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
@@ -264,14 +292,24 @@ async function handleSubmit(e: React.FormEvent) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={formData.email} onChange={(e) =>
-              {formErrors.email && <p className="text-xs text-destructive">{formErrors.email}</p>} setFormData({ ...formData, email: e.target.value })} />
+              <Input
+                id="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+              {formErrors.email && <p className="text-xs text-destructive">{formErrors.email}</p>}
             </div>
             {!editingUser && (
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" value={formData.password} onChange={(e) =>
-                {formErrors.password && <p className="text-xs text-destructive">{formErrors.password}</p>} setFormData({ ...formData, password: e.target.value })} />
+                <Input
+                  id="password"
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                />
+                {formErrors.password && <p className="text-xs text-destructive">{formErrors.password}</p>}
               </div>
             )}
             <div className="space-y-2">
@@ -316,6 +354,7 @@ async function handleSubmit(e: React.FormEvent) {
     </DashboardLayout>
   )
 }
+
 
 
 
