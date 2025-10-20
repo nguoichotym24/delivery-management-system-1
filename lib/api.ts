@@ -161,7 +161,21 @@ export async function v2OrderHistory(id: number | string) {
 }
 
 // Admin user mutations
-export async function adminCreateUser(data: { name: string; email: string; password: string; role: string; phone?: string; address?: string; avatar?: string; warehouseId?: number }) {
+export async function adminCreateUser(data: {
+  name: string
+  email: string
+  password: string
+  role: string
+  phone?: string
+  address?: string
+  // role-specific (schema v2)
+  warehouseId?: number
+  position?: string
+  homeWarehouseId?: number
+  active?: boolean
+  storeName?: string
+  provinceId?: number
+}) {
   return apiPost('/users', data)
 }
 
@@ -172,7 +186,19 @@ export async function v2SellerReady(id: number | string) {
 
 export async function adminUpdateUser(
   id: string | number,
-  data: Partial<{ name: string; role: string; phone?: string; address?: string; avatar?: string; warehouseId?: number }>
+  data: Partial<{
+    name: string
+    role: string
+    phone?: string
+    address?: string
+    // role-specific (schema v2)
+    warehouseId?: number
+    position?: string
+    homeWarehouseId?: number
+    active?: boolean
+    storeName?: string
+    provinceId?: number
+  }>
 ) {
   return apiPut(`/users/${id}`, data)
 }

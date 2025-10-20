@@ -51,7 +51,21 @@ export default function AdminUsersPage() {
   const [showDialog, setShowDialog] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; userId: string | null }>({ open: false, userId: null })
-  const [formData, setFormData] = useState({ name: "", email: "", password: "", role: "customer", phone: "", address: "" })
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "customer",
+    phone: "",
+    address: "",
+    // role-specific
+    warehouseId: "",
+    position: "",
+    homeWarehouseId: "",
+    active: true,
+    provinceId: "",
+    storeName: "",
+  })
   
   const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({})
 const [submitting, setSubmitting] = useState(false)
@@ -97,14 +111,40 @@ const [submitting, setSubmitting] = useState(false)
 
   function openCreateDialog() {
     setEditingUser(null)
-    setFormData({ name: "", email: "", password: "", role: "customer", phone: "", address: "" })
+    setFormData({
+      name: "",
+      email: "",
+      password: "",
+      role: "customer",
+      phone: "",
+      address: "",
+      warehouseId: "",
+      position: "",
+      homeWarehouseId: "",
+      active: true,
+      provinceId: "",
+      storeName: "",
+    })
     setFormErrors({})
     setShowDialog(true)
   }
 
   function openEditDialog(user: User) {
     setEditingUser(user)
-    setFormData({ name: user.name, email: user.email, password: "", role: user.role, phone: user.phone, address: user.address || "" })
+    setFormData({
+      name: user.name,
+      email: user.email,
+      password: "",
+      role: user.role,
+      phone: user.phone,
+      address: user.address || "",
+      warehouseId: "",
+      position: "",
+      homeWarehouseId: "",
+      active: true,
+      provinceId: "",
+      storeName: "",
+    })
     setFormErrors({})
     setShowDialog(true)
   }
@@ -128,11 +168,38 @@ async function handleSubmit(e: React.FormEvent) {
     if (!validateForm()) return
     setSubmitting(true)
     try {
+      const basePayload: any = {
+        name: formData.name,
+        role: formData.role,
+        phone: formData.phone || undefined,
+        address: formData.address || undefined,
+      }
+      // attach role-specific fields
+      if (formData.role === 'warehouse' && formData.warehouseId) {
+        basePayload.warehouseId = Number(formData.warehouseId)
+        basePayload.position = formData.position || undefined
+      }
+      if (formData.role === 'shipper' && formData.homeWarehouseId) {
+        basePayload.homeWarehouseId = Number(formData.homeWarehouseId)
+        basePayload.active = formData.active ?? true
+      }
+      if (formData.role === 'seller' && formData.provinceId) {
+        basePayload.provinceId = Number(formData.provinceId)
+        basePayload.storeName = formData.storeName || undefined
+      }
+      if (formData.role === 'customer' && formData.provinceId) {
+        basePayload.provinceId = Number(formData.provinceId)
+      }
+
       if (editingUser) {
-        await adminUpdateUser(editingUser.id, { name: formData.name, role: formData.role, phone: formData.phone, address: formData.address });
+        await adminUpdateUser(editingUser.id, basePayload)
         toast({ title: "Updated" })
       } else {
-        await adminCreateUser({ name: formData.name, email: formData.email, password: formData.password, role: formData.role, phone: formData.phone, address: formData.address });
+        await adminCreateUser({
+          ...basePayload,
+          email: formData.email,
+          password: formData.password,
+        })
         toast({ title: "Created" })
       }
     } catch (err) {
@@ -331,6 +398,41 @@ async function handleSubmit(e: React.FormEvent) {
               <Label htmlFor="address">Address</Label>
               <Input id="address" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
             </div>
+            {/* Role-specific fields */}
+            {formData.role === 'warehouse' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="warehouseId">Warehouse ID</Label>
+                  <Input id="warehouseId" value={formData.warehouseId} onChange={(e) => setFormData({ ...formData, warehouseId: e.target.value })} placeholder="e.g. 1" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="position">Position</Label>
+                  <Input id="position" value={formData.position} onChange={(e) => setFormData({ ...formData, position: e.target.value })} placeholder="e.g. Manager" />
+                </div>
+              </>
+            )}
+            {formData.role === 'shipper' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="homeWarehouseId">Home Warehouse ID</Label>
+                  <Input id="homeWarehouseId" value={formData.homeWarehouseId} onChange={(e) => setFormData({ ...formData, homeWarehouseId: e.target.value })} placeholder="e.g. 2" />
+                </div>
+              </>
+            )}
+            {(formData.role === 'seller' || formData.role === 'customer') && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="provinceId">Province ID</Label>
+                  <Input id="provinceId" value={formData.provinceId} onChange={(e) => setFormData({ ...formData, provinceId: e.target.value })} placeholder="e.g. 1" />
+                </div>
+                {formData.role === 'seller' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="storeName">Store Name</Label>
+                    <Input id="storeName" value={formData.storeName} onChange={(e) => setFormData({ ...formData, storeName: e.target.value })} placeholder="e.g. ABC Electronics" />
+                  </div>
+                )}
+              </>
+            )}
             <DialogFooter>
               <Button type="submit" disabled={submitting}>{editingUser ? "Update" : "Create"}</Button>
             </DialogFooter>
